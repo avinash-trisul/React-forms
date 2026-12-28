@@ -12,8 +12,9 @@ const newSum = () => [1 + Math.floor(Math.random() * 9), 1 + Math.floor(Math.ran
 function payloadKeys(fields) {
   const used = new Set();
   return fields.map((f) => {
-    let key = dataKey(f.label);
-    for (let n = 2; used.has(key); n += 1) key = `${dataKey(f.label)}_${n}`;
+    const base = f.key || dataKey(f.label);
+    let key = base;
+    for (let n = 2; used.has(key); n += 1) key = `${base}_${n}`;
     used.add(key);
     return key;
   });
@@ -124,7 +125,7 @@ export default function PreviewForm({ form, onSubmitted }) {
   return (
     <main className="fb-page">
       <div className="fb-form">
-        <div className="fb-header"><h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
+        <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
         <div className="fb-body">
           {done ? (
             <div className="fb-message" role="status">

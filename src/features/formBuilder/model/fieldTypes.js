@@ -69,6 +69,7 @@ export function createField(type, extra = {}) {
 }
 
 export const DEFAULT_SETTINGS = {
+  badge: '',
   description: '',
   submitText: 'Submit',
   successMessage: 'Thank you! Your response has been recorded.',

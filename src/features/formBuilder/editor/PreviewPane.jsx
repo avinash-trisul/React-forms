@@ -38,7 +38,6 @@ export default function PreviewPane() {
         </ToggleButtonGroup>
         <IconButton aria-label="Reset preview" onClick={() => { dispatch(uiActions.resetPreview()); setResult(null); }}><RestartIcon /></IconButton>
       </Stack>
-      {custom && <Alert severity="info">Showing your hand-edited HTML. Visual changes will not appear until you discard the edits in the HTML Code tab.</Alert>}
       <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', justifyContent: 'center', p: device === 'desktop' ? 0 : 2 }}>
         <Box data-testid="preview-viewport" sx={{ width: WIDTHS[device], flex: 'none', maxWidth: device === 'desktop' ? '100%' : 'none', height: '100%', bgcolor: '#fff', boxShadow: device === 'desktop' ? 0 : 6 }}>
           {custom
