@@ -178,6 +178,16 @@ const editor = createSlice({
     applyThemeDesign: (s, a) => { commit(s); s.present.design = applyTheme(s.present.design, a.payload); },
     updateSettings: (s, a) => { commit(s, `settings:${Object.keys(a.payload).join()}`); Object.assign(s.present.settings, a.payload); },
     setCustomHtml: (s, a) => { commit(s, a.payload === null ? null : 'html'); s.present.customHtml = a.payload; },
+    importForm: (s, { payload }) => {
+      commit(s);
+      const { name, steps, design, settings } = payload;
+      Object.assign(s.present, { name, steps, design, customHtml: null });
+      const { submission, ...rest } = settings;
+      Object.assign(s.present.settings, rest);
+      if (submission) Object.assign(s.present.settings.submission, submission);
+      s.stepIndex = 0;
+      s.selectedId = null;
+    },
     undo: (s) => {
       if (!s.past.length) return;
       s.future.push(current(s.present));

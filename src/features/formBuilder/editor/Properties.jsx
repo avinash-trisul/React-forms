@@ -38,6 +38,7 @@ export default function Properties() {
 
       <Group title="Content">
         {!def.layout && <Text label={hidden ? 'Field name' : 'Field Label'} value={node.label} onChange={(label) => set({ label })} />}
+        {!def.layout && <Text label="Submission name (optional)" value={node.key} onChange={(key) => set({ key })} />}
         {has('content') && <Text label={node.type === 'section' ? 'Section title' : 'Text'} value={node.content} multiline={node.type === 'paragraph'} minRows={node.type === 'paragraph' ? 3 : undefined} onChange={(content) => set({ content })} />}
         {has('level') && <Select label="Heading level" value={node.level} onChange={(level) => set({ level })} options={[[1, 'H1'], [2, 'H2'], [3, 'H3'], [4, 'H4']]} />}
         {has('imageSrc') && <><ImagePicker label="Image" value={node.src} onChange={(src) => set({ src })} /><Text label="Alt text" value={node.alt} onChange={(alt) => set({ alt })} /></>}

@@ -17,7 +17,7 @@ import { editorActions as ed, uiActions } from '../store';
 import { FIELD_TYPES, isLayout } from '../model/fieldTypes';
 import { findNode } from '../model/tree';
 import { FieldView, LayoutView, wrapperStyle, itemStyle } from '../render/FieldView';
-import { buildCss } from '../render/css';
+import { buildCss, splitImports } from '../render/css';
 import Properties from './Properties';
 
 const GROUPS = [...new Set(Object.values(FIELD_TYPES).map((d) => d.group))];
@@ -84,10 +84,10 @@ function CanvasNode({ node, index, containerId }) {
   ];
 
   const labelSlot = !layout && (
-    <input className="fb-label-edit" aria-label="Field label" value={node.label}
+    <span className="fb-label-size" data-value={node.label}><input size={1} className="fb-label-edit" aria-label="Field label" value={node.label}
       onFocus={() => dispatch(ed.selectField(node.id))}
       onPointerDown={(e) => e.stopPropagation()}
-      onChange={(e) => dispatch(ed.updateField({ id: node.id, patch: { label: e.target.value } }))} />
+      onChange={(e) => dispatch(ed.updateField({ id: node.id, patch: { label: e.target.value } }))} /></span>
   );
 
   return (
@@ -168,13 +168,16 @@ function Canvas() {
   const index = useSelector((s) => s.formBuilder.editor.stepIndex);
   const step = form.steps[index];
   const d = form.design;
-  const balanced = d.customCss.split('{').length === d.customCss.split('}').length;
-  const css = `${buildCss(d, '.fb-canvas')}${balanced && d.customCss ? `\n.fb-canvas { ${d.customCss.replace(/<\/style/gi, '')} }` : ''}
+  const [imports, custom] = splitImports(d.customCss);
+  const balanced = custom.split('{').length === custom.split('}').length;
+  const css = `${imports}${buildCss(d, '.fb-canvas')}${balanced && custom ? `\n.fb-canvas { ${custom.replace(/<\/style/gi, '')} }` : ''}
 .fb-canvas .fb-page { min-height: 100%; padding: 24px 12px; }
 .fb-canvas .fb-form { overflow: visible; }
 .fb-canvas .fb-item { padding: 6px; }
 .fb-canvas .fb-control { pointer-events: none; }
-.fb-label-edit { font: inherit; font-weight: 600; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed transparent; padding: 0; width: calc(100% - 16px); }
+.fb-label-edit { font: inherit; font-weight: 600; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed transparent; padding: 0; width: 100%; min-width: 0; text-transform: inherit; letter-spacing: inherit; grid-area: 1 / 1; }
+.fb-label-size { display: inline-grid; max-width: calc(100% - 16px); vertical-align: bottom; }
+.fb-label-size::after { content: attr(data-value) ' '; grid-area: 1 / 1; visibility: hidden; white-space: pre; overflow: hidden; }
 .fb-label-edit:hover, .fb-label-edit:focus { border-bottom-color: #6366f1; outline: none; }`;
   return (
     <Box onClick={() => dispatch(ed.selectField(null))}>
@@ -184,7 +187,7 @@ function Canvas() {
       <div className="fb-canvas">
         <div className="fb-page">
           <div className="fb-form">
-            <div className="fb-header"><h1>{form.name}</h1>{form.settings.description && <p>{form.settings.description}</p>}</div>
+            <div className="fb-header">{form.settings.badge && <div><span className="fb-badge">{form.settings.badge}</span></div>}<h1>{form.name}</h1>{form.settings.description && <p>{form.settings.description}</p>}</div>
             <div className="fb-body">
               <DropList containerId={`step:${step.id}`} nodes={step.fields} empty="Drag your first field here" />
               <div className="fb-actions"><button type="button" className="fb-button">{form.settings.submitText}</button></div>

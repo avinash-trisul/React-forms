@@ -12,6 +12,7 @@ import PreviewPane from './PreviewPane';
 import HtmlTab from './HtmlTab';
 import SettingsTab from './SettingsTab';
 import { ConfirmDialog, PromptDialog } from './controls';
+import ImportBanner from './ImportBanner';
 
 export default function EditorPage() {
   const { formId } = useParams();
@@ -82,6 +83,8 @@ export default function EditorPage() {
           {published && !dirty && <Button size="small" onClick={() => navigate(`../${form.id}/view`)}>Open live form</Button>}
         </Toolbar>
       </AppBar>
+
+      {form.customHtml !== null && tab !== 'settings' && <ImportBanner onImported={() => setTab('build')} />}
 
       <Box sx={{ flex: 1, minHeight: 0 }}>
         {tab === 'build' && <BuildTab />}

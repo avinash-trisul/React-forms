@@ -22,6 +22,7 @@ export default function SettingsTab() {
       <Paper sx={{ maxWidth: 680, mx: 'auto', p: 3 }}>
         <Group title="General">
           <Text label="Form Name" value={form.name} onChange={(v) => dispatch(ed.setName(v))} />
+          <Text label="Badge above the title (optional)" value={s.badge} onChange={(badge) => set({ badge })} />
           <Text label="Form Description" multiline minRows={2} value={s.description} onChange={(description) => set({ description })} />
           <Text label="Submit Button Text" value={s.submitText} onChange={(submitText) => set({ submitText })} />
           <Text label="Success Message" multiline value={s.successMessage} onChange={(successMessage) => set({ successMessage })} />

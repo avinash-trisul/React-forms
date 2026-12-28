@@ -34,7 +34,7 @@ function Body({ form }) {
   const multi = steps.length > 1;
   return (
     <div className="fb-form">
-      <div className="fb-header"><h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
+      <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
       <div className="fb-body">
         <form id="fb-form" noValidate>
           {multi && <div className="fb-progress" data-progress="" />}
@@ -76,7 +76,7 @@ export function runtimeConfig(form) {
     minSeconds: Number(settings.spam.minSeconds) || 0,
     webhookUrl: settings.notifications.webhookUrl,
     fields: steps.flatMap((s, step) => inputNodes(s.fields).map((f) => ({
-      id: f.id, type: f.type, key: dataKey(f.label), step, required: f.required, multiple: f.multiple,
+      id: f.id, type: f.type, key: f.key || dataKey(f.label), step, required: f.required, multiple: f.multiple,
       validation: f.validation, accept: f.accept, maxSizeMB: f.maxSizeMB,
     }))),
   };

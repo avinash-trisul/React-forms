@@ -38,7 +38,7 @@ export default function DesignTab() {
         </Group>
         <Group title="Buttons">{color('Button Background Color', 'buttonBg')}{color('Button Text Color', 'buttonColor')}</Group>
         <Group title="Typography">
-          {select('Font Family', 'fontFamily', FONTS.map((f) => [f, f.split(',')[0].replace(/"/g, '')]))}
+          {select('Font Family', 'fontFamily', [...new Set([...FONTS, d.fontFamily])].map((f) => [f, f.split(',')[0].replace(/["']/g, '')]))}
           {num('Font Size (px)', 'fontSize')}
           {color('Text Color', 'textColor')}
           {color('Label Color', 'labelColor')}

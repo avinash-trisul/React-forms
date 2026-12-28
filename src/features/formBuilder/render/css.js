@@ -22,6 +22,7 @@ ${s}.fb-form {
   border-radius: ${num(d.borderRadius)}px; box-shadow: ${SHADOWS[d.shadow] || 'none'};
 }
 ${s}.fb-header { background: ${safe(d.headerBg)}; color: ${safe(d.headerColor)}; padding: ${num(d.padding)}px ${num(d.padding)}px 16px; }
+${s}.fb-badge { display: inline-block; margin-bottom: 12px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px; font-size: .8em; }
 ${s}.fb-header h1 { margin: 0; font-size: 1.7em; }
 ${s}.fb-header p { margin: 8px 0 0; opacity: .8; }
 ${s}.fb-body { padding: 16px ${num(d.padding)}px ${num(d.padding)}px; }
@@ -92,5 +93,14 @@ ${s}[hidden] { display: none !important; }
 `;
 }
 
+export function splitImports(css = '') {
+  const imports = [];
+  const rest = css.replace(/@import\s+url\("[^"<>]*"\);[ \t]*\n?/g, (m) => { imports.push(m.trim()); return ''; });
+  return [imports.length ? `${imports.join('\n')}\n` : '', rest];
+}
+
 /** Full CSS including the author's custom CSS (which cannot break out of the style tag). */
-export const fullCss = (design) => `${buildCss(design)}${design.customCss ? `\n/* Custom CSS */\n${design.customCss.replace(/<\/style/gi, '<\\/style')}\n` : ''}`;
+export const fullCss = (design) => {
+  const [imports, custom] = splitImports(design.customCss);
+  return `${imports}${buildCss(design)}${custom ? `\n/* Custom CSS */\n${custom.replace(/<\/style/gi, '<\\/style')}\n` : ''}`;
+};
