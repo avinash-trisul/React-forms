@@ -1,0 +1,127 @@
+/* Host-driven dark chrome when CRM passes theme=dark */
+html[data-bs-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-bs-theme='dark'] body {
+  background: #0c0c20 !important;
+  color: var(--gofox-text-primary, #d8dfee) !important;
+}
+
+/* Escape [ # ] so lightningcss minify accepts Tailwind arbitrary classes */
+html[data-bs-theme='dark'] .bg-white,
+html[data-bs-theme='dark'] .bg-gray-50,
+html[data-bs-theme='dark'] .bg-slate-50,
+html[data-bs-theme='dark'] .bg-\[\#f3f5f8\],
+html[data-bs-theme='dark'] .bg-\[\#f8fafc\] {
+  background-color: #030318 !important;
+}
+
+html[data-bs-theme='dark'] .bg-gray-100,
+html[data-bs-theme='dark'] .bg-slate-100,
+html[data-bs-theme='dark'] .bg-gray-50\/80 {
+  background-color: #0c0c20 !important;
+}
+
+html[data-bs-theme='dark'] .text-gray-900,
+html[data-bs-theme='dark'] .text-slate-900,
+html[data-bs-theme='dark'] .text-slate-800,
+html[data-bs-theme='dark'] .text-gray-800 {
+  color: var(--gofox-text-primary, #d8dfee) !important;
+}
+
+html[data-bs-theme='dark'] .text-gray-700,
+html[data-bs-theme='dark'] .text-slate-700,
+html[data-bs-theme='dark'] .text-gray-600,
+html[data-bs-theme='dark'] .text-slate-600 {
+  color: var(--gofox-text-secondary, #cbd5e1) !important;
+}
+
+html[data-bs-theme='dark'] .text-gray-500,
+html[data-bs-theme='dark'] .text-slate-500,
+html[data-bs-theme='dark'] .text-gray-400 {
+  color: var(--gofox-text-muted, #94a3b8) !important;
+}
+
+html[data-bs-theme='dark'] .border-gray-200,
+html[data-bs-theme='dark'] .border-slate-200,
+html[data-bs-theme='dark'] .border-gray-100,
+html[data-bs-theme='dark'] .border-slate-100,
+html[data-bs-theme='dark'] .border-gray-300,
+html[data-bs-theme='dark'] .border-\[\#E5E7EB\] {
+  border-color: #ffffff1a !important;
+}
+
+html[data-bs-theme='dark'] input,
+html[data-bs-theme='dark'] select,
+html[data-bs-theme='dark'] textarea {
+  background-color: #0c0c20 !important;
+  color: var(--gofox-text-primary, #d8dfee) !important;
+  border-color: #ffffff1a !important;
+}
+
+/* Explicitly preserve light canvas & blocks inside [data-canvas-container] regardless of dark mode */
+html[data-bs-theme='dark'] [data-canvas-container],
+html[data-bs-theme='dark'] [data-canvas-container] *,
+[data-canvas-container],
+[data-canvas-container] * {
+  color-scheme: light !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .bg-white,
+[data-canvas-container] .bg-white {
+  background-color: #ffffff !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .bg-gray-50,
+html[data-bs-theme='dark'] [data-canvas-container] .bg-gray-50\/50,
+[data-canvas-container] .bg-gray-50,
+[data-canvas-container] .bg-gray-50\/50 {
+  background-color: rgba(249, 250, 251, 0.5) !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .bg-canvas-pattern,
+[data-canvas-container] .bg-canvas-pattern {
+  background-color: #f8fafc !important;
+  background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px) !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .border-gray-100,
+[data-canvas-container] .border-gray-100 {
+  border-color: #f1f5f9 !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .border-gray-200,
+[data-canvas-container] .border-gray-200 {
+  border-color: #e2e8f0 !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-300,
+[data-canvas-container] .text-gray-300 {
+  color: #cbd5e1 !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-400,
+[data-canvas-container] .text-gray-400 {
+  color: var(--gofox-text-muted, #94a3b8) !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-500,
+[data-canvas-container] .text-gray-500 {
+  color: #64748b !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-600,
+[data-canvas-container] .text-gray-600 {
+  color: #475569 !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-700,
+[data-canvas-container] .text-gray-700 {
+  color: #334155 !important;
+}
+
+html[data-bs-theme='dark'] [data-canvas-container] .text-gray-900,
+[data-canvas-container] .text-gray-900 {
+  color: #0f172a !important;
+}

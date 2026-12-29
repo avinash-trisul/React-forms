@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import CodeMirror from '@uiw/react-codemirror';
 import { html as htmlLang } from '@codemirror/lang-html';
@@ -18,12 +18,11 @@ export function downloadFile(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function HtmlTab({ onVisual }) {
+export default function HtmlTab() {
   const dispatch = useDispatch();
   const form = useSelector((s) => s.formBuilder.editor.present);
   const generated = useMemo(() => generateHtml(form), [form.name, form.steps, form.design, form.settings]); // eslint-disable-line react-hooks/exhaustive-deps
   const code = form.customHtml ?? generated;
-  const preview = useDeferredValue(code);
   const extensions = useMemo(() => [htmlLang()], []);
   const [toast, setToast] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -39,7 +38,6 @@ export default function HtmlTab({ onVisual }) {
       <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ p: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
         <Button variant="contained" size="small" onClick={copy}>Copy HTML</Button>
         <Button variant="outlined" size="small" onClick={() => downloadFile(`${form.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'form'}.html`, code)}>Download HTML</Button>
-        <Button size="small" onClick={onVisual}>Back to visual editor</Button>
         {edited && <Button size="small" color="warning" onClick={() => setConfirm(true)}>Discard HTML edits</Button>}
       </Stack>
       <Alert severity={edited ? 'warning' : 'info'} sx={{ borderRadius: 0 }}>
@@ -47,12 +45,9 @@ export default function HtmlTab({ onVisual }) {
           ? 'Hand-edited: this HTML is saved with the form and used for preview and download. Visual changes do not merge into it until you discard the edits.'
           : 'Generated from your visual design and kept in sync. Typing here creates a hand-edited copy.'}
       </Alert>
-      <Box sx={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gridTemplateRows: { xs: '1fr 1fr', md: '1fr' } }}>
-        <Box sx={{ overflow: 'auto', minHeight: 0, fontSize: 13 }}>
-          <CodeMirror value={code} extensions={extensions} theme="dark" height="100%" style={{ height: '100%' }}
-            onChange={(value) => { if (value !== code) dispatch(ed.setCustomHtml(value)); }} />
-        </Box>
-        <iframe title="HTML preview" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ border: 0, width: '100%', height: '100%' }} />
+      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', fontSize: 13 }}>
+        <CodeMirror value={code} extensions={extensions} theme="dark" height="100%" style={{ height: '100%' }}
+          onChange={(value) => { if (value !== code) dispatch(ed.setCustomHtml(value)); }} />
       </Box>
       <ConfirmDialog open={confirm} title="Discard HTML edits?" text="The HTML will be regenerated from the visual design. You can still use Undo." confirmText="Discard"
         onClose={() => setConfirm(false)} onConfirm={() => { dispatch(ed.setCustomHtml(null)); setConfirm(false); }} />

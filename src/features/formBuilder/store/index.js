@@ -103,7 +103,7 @@ const editor = createSlice({
     setStepIndex: (s, a) => { s.stepIndex = a.payload; s.selectedId = null; },
     addField: (s, { payload }) => {
       commit(s);
-      const node = createField(payload.type);
+      const node = createField(payload.type, payload.props);
       const containerId = payload.containerId || `step:${s.present.steps[s.stepIndex].id}`;
       if (insertNode(s.present, containerId, payload.index, node)) s.selectedId = node.id;
     },
@@ -181,8 +181,11 @@ const editor = createSlice({
     importForm: (s, { payload }) => {
       commit(s);
       const { name, steps, design, settings } = payload;
-      Object.assign(s.present, { name, steps, design, customHtml: null });
+      // A template form keeps its own name; the imported title becomes the heading.
+      const fromTemplate = !!s.present.templateId;
+      Object.assign(s.present, { name: fromTemplate ? s.present.name : name, steps, design, customHtml: null });
       const { submission, ...rest } = settings;
+      if (fromTemplate) rest.heading = name;
       Object.assign(s.present.settings, rest);
       if (submission) Object.assign(s.present.settings.submission, submission);
       s.stepIndex = 0;

@@ -34,7 +34,7 @@ function Body({ form }) {
   const multi = steps.length > 1;
   return (
     <div className="fb-form">
-      <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
+      <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{settings.heading || name}</h1>{settings.description && <p>{settings.description}</p>}</div>
       <div className="fb-body">
         <form id="fb-form" noValidate>
           {multi && <div className="fb-progress" data-progress="" />}

@@ -69,6 +69,7 @@ export function createField(type, extra = {}) {
 }
 
 export const DEFAULT_SETTINGS = {
+  heading: '',
   badge: '',
   description: '',
   submitText: 'Submit',

@@ -18,15 +18,14 @@ export default function SettingsTab() {
   const urlProps = (u) => ({ error: badUrl(u), helperText: badUrl(u) ? 'Must start with http:// or https://' : undefined });
 
   return (
-    <Box sx={{ height: '100%', overflowY: 'auto', p: 2, bgcolor: 'grey.100' }}>
+    <Box sx={{ height: '100%', overflowY: 'auto', p: 2, bgcolor: 'background.default' }}>
       <Paper sx={{ maxWidth: 680, mx: 'auto', p: 3 }}>
         <Group title="General">
           <Text label="Form Name" value={form.name} onChange={(v) => dispatch(ed.setName(v))} />
+          <Text label="Heading (defaults to the form name)" value={s.heading} onChange={(heading) => set({ heading })} />
           <Text label="Badge above the title (optional)" value={s.badge} onChange={(badge) => set({ badge })} />
           <Text label="Form Description" multiline minRows={2} value={s.description} onChange={(description) => set({ description })} />
           <Text label="Submit Button Text" value={s.submitText} onChange={(submitText) => set({ submitText })} />
-          <Text label="Success Message" multiline value={s.successMessage} onChange={(successMessage) => set({ successMessage })} />
-          <Text label="Redirect URL After Submission" value={s.redirectUrl} onChange={(redirectUrl) => set({ redirectUrl })} {...urlProps(s.redirectUrl)} />
           {toggle('Form enabled (accepting responses)', s.enabled, (enabled) => set({ enabled }))}
           {!s.enabled && <Text label="Disabled message" value={s.disabledMessage} onChange={(disabledMessage) => set({ disabledMessage })} />}
         </Group>
@@ -50,7 +49,6 @@ export default function SettingsTab() {
           {!s.submission.endpoint && <Alert severity="warning">With no endpoint, downloaded HTML shows the success message but does not send data anywhere.</Alert>}
           {toggle('Store responses from in-app forms', s.submission.store, (store) => sub({ store }))}
           {toggle('Clear form after submitting', s.submission.resetAfterSubmit, (resetAfterSubmit) => sub({ resetAfterSubmit }))}
-          {toggle('Show "Submit another response"', s.submission.showAnother, (showAnother) => sub({ showAnother }))}
         </Group>
         <Group title="Notifications">
           {toggle('Email notifications', s.notifications.enabled, (enabled) => note({ enabled }))}
@@ -60,6 +58,26 @@ export default function SettingsTab() {
             <Alert severity="info">Saved with the form. Your backend has to send the emails.</Alert>
           </>}
           <Text label="Webhook URL (exported HTML, after the endpoint accepts)" value={s.notifications.webhookUrl} onChange={(webhookUrl) => note({ webhookUrl })} {...urlProps(s.notifications.webhookUrl)} />
+        </Group>
+      </Paper>
+    </Box>
+  );
+}
+
+export function ThankYouTab() {
+  const dispatch = useDispatch();
+  const s = useSelector((state) => state.formBuilder.editor.present.settings);
+  const set = (patch) => dispatch(ed.updateSettings(patch));
+  const bad = !!s.redirectUrl && !/^https?:\/\//i.test(s.redirectUrl);
+  return (
+    <Box sx={{ height: '100%', overflowY: 'auto', p: 2, bgcolor: 'background.default' }}>
+      <Paper sx={{ maxWidth: 680, mx: 'auto', p: 3 }}>
+        <Group title="After submitting">
+          <Text label="Success Message" multiline minRows={2} value={s.successMessage} onChange={(successMessage) => set({ successMessage })} />
+          <Text label="Redirect URL After Submission" value={s.redirectUrl} onChange={(redirectUrl) => set({ redirectUrl })}
+            error={bad} helperText={bad ? 'Must start with http:// or https://' : undefined} />
+          <FormControlLabel label='Show "Submit another response"' control={<Switch checked={!!s.submission.showAnother}
+            onChange={(e) => set({ submission: { ...s.submission, showAnother: e.target.checked } })} />} />
         </Group>
       </Paper>
     </Box>

@@ -1,5 +1,6 @@
 import { createField as f, uid, DEFAULT_SETTINGS } from './fieldTypes';
 import { DEFAULT_DESIGN, THEMES } from './themes';
+import { GALLERY_TEMPLATES } from './gallery';
 
 const req = (type, label, extra = {}) => f(type, { label, required: true, ...extra });
 const opt = (type, label, extra = {}) => f(type, { label, ...extra });
@@ -16,7 +17,14 @@ const make = (key, name, description, theme, steps, settings = {}) => ({
   }),
 });
 
-export const BUILTIN_TEMPLATES = [
+// Gallery category and card subtitle for the basic templates.
+const GROUPS = {
+  contact: ['contact', 'Contact Forms'], registration: ['registration', 'Registration'], login: ['working', 'Account'],
+  feedback: ['feedback', 'Feedback'], job: ['business', 'Business'], lead: ['lead', 'Lead Generation'], support: ['requests', 'Support'],
+  survey: ['feedback', 'Survey'], event: ['rsvp', 'Events & RSVPs'], booking: ['requests', 'Bookings'], newsletter: ['lead', 'Marketing'],
+};
+
+const BASIC_TEMPLATES = [
   make('contact', 'Contact Form', 'Let visitors send you a message.', 'modern', () => [step('Page 1', [
     req('name', 'Your name'), cols([req('email', 'Email')], [opt('phone', 'Phone')]),
     req('text', 'Subject'), req('textarea', 'Message', { validation: { minLength: 10 } })])], { submitText: 'Send message' }),
@@ -53,4 +61,12 @@ export const BUILTIN_TEMPLATES = [
     cols([req('date', 'Preferred date')], [req('time', 'Preferred time')]), opt('textarea', 'Notes')])], { submitText: 'Book now' }),
   make('newsletter', 'Newsletter Subscription Form', 'Get updates in your inbox.', 'modern', () => [step('Page 1', [
     opt('text', 'First name'), req('email', 'Email address')])], { submitText: 'Subscribe', successMessage: 'You are subscribed!' }),
+];
+
+export const BUILTIN_TEMPLATES = [
+  ...GALLERY_TEMPLATES,
+  ...BASIC_TEMPLATES.map((t) => {
+    const [category, label] = GROUPS[t.id.replace('builtin_', '')];
+    return { ...t, category, label };
+  }),
 ];

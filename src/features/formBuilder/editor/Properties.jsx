@@ -1,6 +1,8 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
+import SettingsIcon from '@mui/icons-material/SettingsOutlined';
+import { ORANGE } from '../ui';
 import { editorActions as ed } from '../store';
 import { FIELD_TYPES } from '../model/fieldTypes';
 import { findNode } from '../model/tree';
@@ -14,7 +16,15 @@ export default function Properties() {
   const node = selectedId ? findNode(form, selectedId)?.node : null;
 
   if (!node) {
-    return <Box sx={{ p: 2 }}><Typography color="text.secondary" variant="body2">Select a field on the canvas to edit its properties.</Typography></Box>;
+    return (
+      <Box sx={{ height: '100%', minHeight: 320, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', px: 4 }}>
+        <Box sx={{ width: 80, height: 80, display: 'grid', placeItems: 'center', borderRadius: '16px', border: '2px dashed #bfdbfe', bgcolor: 'rgba(59, 130, 246, 0.07)' }}>
+          <SettingsIcon sx={{ fontSize: 38, color: ORANGE, opacity: 0.6 }} />
+        </Box>
+        <Typography sx={{ mt: 3, fontSize: 18, fontWeight: 600 }}>No field selected</Typography>
+        <Typography sx={{ mt: 1, maxWidth: 340 }} color="text.secondary">Select a field or the side image from the canvas to customize its settings.</Typography>
+      </Box>
+    );
   }
 
   const def = FIELD_TYPES[node.type];
