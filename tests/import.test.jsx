@@ -78,7 +78,8 @@ describe('import HTML', () => {
     store.dispatch(editorActions.importForm(imported));
     expect((await screen.findAllByRole('textbox', { name: 'Field label' })).length).toBe(6);
     expect(screen.queryByRole('button', { name: 'Edit as form fields' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings and more' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Undo' }));
     await screen.findByRole('button', { name: 'Edit as form fields' });
   });
 });
@@ -86,3 +87,18 @@ describe('import HTML', () => {
 import { editorActions, newFormData } from '../src/features/formBuilder/store';
 function blank() { return newFormData(); }
 function parseDefaults() { return newFormData().settings; }
+
+describe('snapshot of script-styled pages', () => {
+  it('returns markup including styles added by scripts, without the scripts', async () => {
+    const { snapshot } = await import('../src/features/formBuilder/model/importHtml');
+    const dom = new JSDOM(`<head></head><body><div class="row">x</div><script>
+      var s = document.createElement('style'); s.textContent = '.row{display:grid}'; document.head.appendChild(s);
+    </script></body>`, { runScripts: 'dangerously' });
+    const sent = new Promise((resolve) => { dom.window.parent.postMessage = resolve; });
+    dom.window.eval(`(${snapshot.toString()})('t', 0)`);
+    const msg = await sent;
+    expect(msg.fbSnapshot).toBe('t');
+    expect(msg.html).toContain('.row{display:grid}');
+    expect(msg.html).not.toContain('<script');
+  });
+});

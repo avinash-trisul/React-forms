@@ -1,7 +1,7 @@
 const SHADOWS = { none: 'none', soft: '0 8px 30px rgba(15,23,42,.08)', medium: '0 12px 32px rgba(15,23,42,.16)', strong: '0 20px 50px rgba(0,0,0,.35)' };
 
 /* Design values end up inside a <style> tag, so strip anything that could close a rule or the tag. */
-const safe = (v) => String(v ?? '').replace(/[<>{};]/g, '');
+export const safe = (v) => String(v ?? '').replace(/[<>{};]/g, '');
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 export const safeImage = (u) => (/^(https?:\/\/|data:image\/)[^"'()\s\\<>]+$/i.test(u || '') ? u : '');
 

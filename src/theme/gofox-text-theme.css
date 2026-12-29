@@ -1,0 +1,244 @@
+/**
+ * Gofox semantic text-color system (Light + Dark).
+ * Shared across Client, Super Admin, Partner, and builders.
+ * Text/placeholder/label colors only — no layout or chrome redesign.
+ */
+
+:root {
+  --gofox-text-primary: #1f2020;
+  --gofox-text-secondary: #374151;
+  --gofox-text-muted: #4b5563;
+  --gofox-text-placeholder: #6b7280;
+  --gofox-text-disabled: #9ca3af;
+
+  --gofox-heading: #1f2020;
+  --gofox-label: #202c4b;
+
+  --gofox-input-text: #1f2020;
+  --gofox-menu-text: #374151;
+  --gofox-menu-muted: #6b7280;
+
+  --gofox-topbar-text: #111827;
+  --gofox-topbar-muted: #4b5563;
+  --gofox-topbar-placeholder: #6b7280;
+
+  /* Bootstrap / Dreams compatibility aliases */
+  --bs-body-color: var(--gofox-text-primary);
+  --bs-secondary-color: var(--gofox-text-muted);
+  --bs-emphasis-color: var(--gofox-text-primary);
+  --crms-body-color: var(--gofox-text-primary);
+  --crms-heading-color: var(--gofox-heading);
+}
+
+html[data-bs-theme='dark'],
+html.dark,
+[data-bs-theme='dark'] {
+  --gofox-text-primary: #d8dfee;
+  --gofox-text-secondary: #cbd5e1;
+  --gofox-text-muted: #94a3b8;
+  --gofox-text-placeholder: #717d96;
+  --gofox-text-disabled: rgba(216, 223, 238, 0.45);
+
+  --gofox-heading: #d8dfee;
+  --gofox-label: #d6dade;
+
+  --gofox-input-text: #d8dfee;
+  --gofox-menu-text: #d8dfee;
+  --gofox-menu-muted: #9ca3af;
+
+  --gofox-topbar-text: #d8dfee;
+  --gofox-topbar-muted: rgba(216, 223, 238, 0.62);
+  --gofox-topbar-placeholder: rgba(216, 223, 238, 0.4);
+
+  --bs-body-color: var(--gofox-text-primary);
+  --bs-secondary-color: var(--gofox-text-muted);
+  --bs-emphasis-color: var(--gofox-text-primary);
+  --crms-body-color: var(--gofox-text-primary);
+  --crms-heading-color: var(--gofox-heading);
+}
+
+/* ── Base copy ─────────────────────────────────────────── */
+body {
+  color: var(--gofox-text-primary);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6 {
+  color: var(--gofox-heading);
+}
+
+.form-label,
+label.form-label {
+  color: var(--gofox-label);
+}
+
+.text-title {
+  color: var(--gofox-heading);
+}
+
+.text-default,
+.text-body {
+  color: var(--gofox-text-secondary);
+}
+
+.text-dark,
+.text-black,
+.text-gray-900,
+.text-slate-900 {
+  color: var(--gofox-text-primary) !important;
+}
+
+.text-gray-800,
+.text-slate-800,
+.text-gray-700,
+.text-slate-700 {
+  color: var(--gofox-text-secondary) !important;
+}
+
+.text-gray-600,
+.text-slate-600 {
+  color: var(--gofox-text-secondary) !important;
+}
+
+.text-muted,
+.text-gray-500,
+.text-slate-500,
+.text-gray-400,
+.text-slate-400,
+.form-text,
+.help-text,
+.helper-text {
+  color: var(--gofox-text-muted) !important;
+}
+
+.text-gray-300,
+.text-slate-300 {
+  color: var(--gofox-text-disabled) !important;
+}
+
+/* Secondary utility used for supporting copy */
+.text-secondary {
+  color: var(--gofox-text-secondary) !important;
+}
+
+/* Disabled text (do not force on .btn:disabled — brand buttons keep their own disabled styles) */
+.text-disabled,
+.text-muted:disabled,
+.form-text.text-disabled {
+  color: var(--gofox-text-disabled) !important;
+}
+
+/* ── Inputs / placeholders ─────────────────────────────── */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+textarea,
+select,
+.form-control,
+.form-select {
+  color: var(--gofox-input-text);
+}
+
+input::-moz-placeholder,
+textarea::-moz-placeholder,
+.form-control::-moz-placeholder,
+.form-select::-moz-placeholder {
+  color: var(--gofox-text-placeholder);
+  opacity: 1;
+}
+
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder,
+.form-select::placeholder {
+  color: var(--gofox-text-placeholder);
+  opacity: 1;
+}
+
+/* ── Shell chrome ──────────────────────────────────────── */
+.sidebar,
+#sidebar,
+.sidebar-menu,
+.menu-text,
+.gofox-menu {
+  color: var(--gofox-menu-text);
+}
+
+/* ── Tables / cards / common surfaces ──────────────────── */
+.table,
+.table td,
+.table th,
+.ant-table,
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td {
+  color: var(--gofox-text-primary);
+}
+
+.card,
+.card-body,
+.modal-body,
+.modal-title,
+.offcanvas-body,
+.dropdown-menu,
+.dropdown-item,
+.page-wrapper,
+.content {
+  color: inherit;
+}
+
+.dropdown-item {
+  color: var(--gofox-menu-text);
+}
+
+.dropdown-item-text,
+.dropdown-header {
+  color: var(--gofox-menu-muted);
+}
+
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+  color: var(--gofox-text-secondary);
+}
+
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+  color: var(--gofox-text-primary);
+}
+
+.pagination .page-link {
+  color: var(--gofox-text-secondary);
+}
+
+.tooltip,
+.tooltip-inner {
+  color: #fff;
+}
+
+/* Empty / loading states often use muted utilities — covered above */
+
+/* Builder / form aliases */
+:root {
+  --form-text: var(--gofox-text-primary);
+  --form-label-color: var(--gofox-label);
+  --help-text-color: var(--gofox-text-muted);
+  --gofox-title: var(--gofox-heading);
+  --gofox-body: var(--gofox-text-secondary);
+}
+
+html[data-bs-theme='dark'],
+html.dark,
+[data-bs-theme='dark'] {
+  --form-text: var(--gofox-text-primary);
+  --form-label-color: var(--gofox-label);
+  --help-text-color: var(--gofox-text-muted);
+  --gofox-title: var(--gofox-heading);
+  --gofox-body: var(--gofox-text-secondary);
+}

@@ -8,7 +8,7 @@ import { validateValue } from '../src/features/formBuilder/model/validation';
 import { BUILTIN_TEMPLATES } from '../src/features/formBuilder/model/templates';
 import { allNodes, findNode } from '../src/features/formBuilder/model/tree';
 import { generateHtml } from '../src/features/formBuilder/render/exportHtml';
-import { dropTarget } from '../src/features/formBuilder/editor/BuildTab';
+import { dropTarget } from '../src/features/formBuilder/editor/DesignWorkspace';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const setup = async (source) => {

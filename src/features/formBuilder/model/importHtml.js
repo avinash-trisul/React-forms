@@ -16,20 +16,6 @@ const textOf = (el) => {
 };
 const px = (v) => (/^-?[\d.]+px$/.test(v || '') ? Math.round(parseFloat(v)) : null);
 
-/* Scripts do not run during import, so Tailwind's CDN never styles the page.
-   Read its layout classes directly instead. */
-const gridCols = (el) => {
-  const found = [...(el?.classList || [])].map((c) => c.match(/^(?:(?:sm|md|lg|xl):)?grid-cols-(\d+)$/)).filter(Boolean);
-  return found.length ? Math.max(...found.map((m) => Number(m[1]))) : 0;
-};
-const colSpan = (el) => Number([...el.classList].map((c) => c.match(/(?:^|:)col-span-(\d+)$/)).find(Boolean)?.[1] || 1);
-
-/** Text of a rich label: "<div>VIP</div><div>$899</div>" becomes "VIP – $899". */
-const cardText = (el) => {
-  const parts = [...(el?.querySelectorAll('*') || [])].filter((n) => !n.children.length).map((n) => clean(n.textContent)).filter(Boolean);
-  return parts.length > 1 ? parts.join(' – ') : textOf(el);
-};
-
 /** rgb() to #hex; translucent colours stay as rgba(); fully transparent gives null. */
 export function colour(value) {
   if (!value || value === 'transparent') return null;
@@ -75,17 +61,6 @@ export function importHtml(doc, win) {
     groups.push(group);
   });
 
-  // Checkboxes with different names under one group title are one field.
-  const listOf = (g) => (g[0].type === 'checkbox' ? g[0].closest('label')?.parentElement : null);
-  for (let i = groups.length - 1; i > 0; i -= 1) {
-    const list = listOf(groups[i]);
-    if (list && list === listOf(groups[i - 1]) && list.previousElementSibling?.matches('label,legend,p')
-      && !list.previousElementSibling.querySelector('input')) {
-      groups[i - 1].push(...groups[i]);
-      groups.splice(i, 1);
-    }
-  }
-
   // A field's wrapper is its largest ancestor that holds no other field.
   const wrapperOf = (group) => {
     let node = group[0];
@@ -108,17 +83,10 @@ export function importHtml(doc, win) {
 
     const own = choice ? null : labelFor(doc, el) || wrap.querySelector('label');
     const heading = choice ? [...wrap.querySelectorAll('legend,label,p,span,div')].find((n) => !n.querySelector('input') && !group.some((c) => labelFor(doc, c) === n) && textOf(n)) : null;
-    const cards = el.type === 'radio' && group.every((c) => {
-      const l = labelFor(doc, c);
-      return l && (css(c)?.display === 'none' || parseFloat(css(l)?.borderTopWidth) > 0);
-    });
-    if (cards) type = 'multiplechoice';
-    // A switch has no text in its own label, so the text beside it is the option.
-    const bare = el.type === 'checkbox' && group.length === 1 && !textOf(labelFor(doc, el));
-    const options = choice ? group.map((c) => (cards ? cardText(labelFor(doc, c)) : textOf(labelFor(doc, c))) || (bare && textOf(heading)) || c.value) : null;
+    const options = choice ? group.map((c) => textOf(labelFor(doc, c)) || c.value) : null;
     const rawLabel = textOf(choice ? heading : own) || el.getAttribute('aria-label') || el.placeholder || el.name || 'Field';
     const node = createField(type, {
-      label: stripMarker(choice && (!heading || bare) ? options[0] : rawLabel),
+      label: stripMarker(choice && !heading ? options[0] : rawLabel),
       required: group.some((c) => c.required) || /(\*|\(required\))\s*$/i.test(rawLabel),
     });
     if (el.name && !/^f_/.test(el.name)) node.key = el.name.replace(/\[\]$/, '');
@@ -126,10 +94,9 @@ export function importHtml(doc, win) {
 
     if (choice) {
       node.options = options;
-      if (!heading || bare) node.labelPosition = 'hidden';
-      if (el.closest('label')?.parentElement?.classList.contains('flex-wrap')) node.inlineOptions = true;
+      if (!heading) node.labelPosition = 'hidden';
       const on = group.find((c) => c.defaultChecked);
-      if (on && el.type === 'radio') node.defaultValue = options[group.indexOf(on)];
+      if (on && type === 'radio') node.defaultValue = options[group.indexOf(on)];
     } else if (type === 'dropdown') {
       const all = [...el.options];
       const blank = all.find((o) => o.value === '');
@@ -163,33 +130,19 @@ export function importHtml(doc, win) {
 
   // Other text inside the form (section headings, notes) keeps its position.
   const header = [title, badge, description].filter(Boolean);
-  const isSection = (n) => /(section|group)[-_]?(title|header|heading)/i.test(n.getAttribute('class') || '');
-  const sectionText = (n) => {
-    const first = n.firstElementChild;
-    const num = first && /^\d+$/.test(clean(first.textContent)) ? clean(first.textContent) : '';
-    return num ? `${num}. ${textOf(n).slice(num.length).trim()}` : textOf(n);
-  };
-  const texts = [...root.querySelectorAll('h2,h3,h4,h5,h6,p,div')].filter((n) => (n.tagName !== 'DIV' || isSection(n))
-    && noFields(n) && textOf(n) && !header.some((h) => h.contains(n)) && !items.some((i) => i.wrap.contains(n)))
-    .map((n) => ({ wrap: n, node: createField(n.tagName === 'P' ? 'paragraph' : 'heading', { content: sectionText(n) }) }));
+  const texts = [...root.querySelectorAll('h2,h3,h4,h5,h6,p')].filter((n) => noFields(n) && textOf(n)
+    && !header.some((h) => h.contains(n)) && !items.some((i) => i.wrap.contains(n)))
+    .map((n) => ({ wrap: n, node: createField(n.tagName === 'P' ? 'paragraph' : 'heading', { content: textOf(n) }) }));
   const ordered = [...items, ...texts].sort((a, b) => (a.wrap.compareDocumentPosition(b.wrap) & 4 ? -1 : 1));
 
-  // Tailwind grids become field widths; the builder wraps them in the same order.
-  items.forEach(({ node, wrap }) => {
-    const cols = gridCols(wrap.parentElement);
-    if (cols !== 2 && cols !== 3) return;
-    const span = Math.min(colSpan(wrap), cols);
-    node.width = span === cols ? 100 : cols === 2 ? 50 : span === 2 ? 66 : 33;
-  });
-
-  // Other fields laid out side by side become column layouts.
+  // Fields laid out side by side become column layouts.
   const fields = [];
   for (let i = 0; i < ordered.length;) {
     const parent = ordered[i].wrap.parentElement;
     let j = i + 1;
     while (j < ordered.length && ordered[j].wrap.parentElement === parent) j += 1;
     const style = css(parent);
-    const sideBySide = parent !== root && !gridCols(parent) && style && (style.display.includes('grid') || (style.display.includes('flex') && !style.flexDirection.startsWith('column')));
+    const sideBySide = parent !== root && style && (style.display.includes('grid') || (style.display.includes('flex') && !style.flexDirection.startsWith('column')));
     const size = j - i;
     if (sideBySide && (size === 2 || size === 3) && parent.children.length === size) {
       fields.push(createField(size === 2 ? 'columns2' : 'columns3', { columns: ordered.slice(i, j).map((x) => [x.node]) }));
@@ -209,10 +162,8 @@ export function importHtml(doc, win) {
   const sample = items.find((i) => !['radio', 'checkbox', 'file', 'range', 'hidden'].includes(i.el.type))?.el;
   const label = items.map((i) => (['radio', 'checkbox'].includes(i.el.type) ? null : labelFor(doc, i.el) || i.wrap.querySelector('label'))).find(Boolean);
   const button = root.querySelector('button[type=submit],input[type=submit],button:not([type])');
-  const section = texts.find((t) => isSection(t.wrap))?.wrap;
-  const optionText = root.querySelector('input[type=checkbox] + span');
-  const optionColour = optionText?.className.match(/text-\[(#[0-9a-f]{3,8})\]/i)?.[1];
-  const s = { section: css(section), page: css(page), body: css(doc.body), card: css(card), title: css(title), desc: css(description), badge: css(badge), label: css(label), input: css(sample), button: css(button) };
+  const headerBox = title && title.parentElement !== card && !title.parentElement.querySelector('input,select,textarea') ? title.parentElement : null;
+  const s = { header: css(headerBox), page: css(page), body: css(doc.body), card: css(card), title: css(title), desc: css(description), badge: css(badge), label: css(label), input: css(sample), button: css(button) };
 
   const design = { ...DEFAULT_DESIGN, shadow: 'none', borderWidth: 0, borderRadius: 0, formMinHeight: 0, customCss: '', bgImage: '', headerBg: 'transparent' };
   const set = (key, value) => { if (value !== null && value !== undefined && value !== '' && !/[{}<>;]/.test(String(value))) design[key] = value; };
@@ -250,13 +201,12 @@ export function importHtml(doc, win) {
     rule('.fb-header', s.title, ['text-align']),
     rule('.fb-header h1', s.title, ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height']),
     rule('.fb-header p', s.desc, ['color', 'font-size', 'line-height'], description ? ['opacity: 1;'] : []),
+    rule('.fb-header', s.header, ['border-bottom']),
     rule('.fb-badge', s.badge, ['color', 'background-color', 'background-image', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'padding', 'font-size', 'font-weight', 'letter-spacing', 'text-transform']),
-    rule('.fb-h', s.section, ['color', 'font-size', 'font-weight', 'border-bottom', 'padding-bottom']),
-    optionColour ? `.fb-options label { color: ${optionColour}; }` : '',
     rule('.fb-label', s.label, ['font-size', 'font-weight', 'letter-spacing', 'text-transform']),
     rule('.fb-input', s.input, ['padding', 'font-size']),
     placeholder && sample?.placeholder ? `.fb-input::placeholder { color: ${placeholder}; }` : '',
-    rule('.fb-actions .fb-button:not(.fb-secondary)', s.button, ['background-image', 'padding', 'font-size', 'font-weight', 'border-radius', 'box-shadow'], wide ? ['width: 100%;'] : []),
+    rule('.fb-actions .fb-button:not(.fb-secondary)', s.button, ['background-image', 'padding', 'font-size', 'font-weight', 'letter-spacing', 'text-transform', 'border-radius', 'box-shadow'], wide ? ['width: 100%;'] : []),
   ].filter(Boolean).join('\n');
 
   const settings = {
@@ -278,19 +228,62 @@ export function importHtml(doc, win) {
   };
 }
 
-/** Render the HTML off screen with scripts disabled, then import it. */
-export function readHtml(html) {
-  return new Promise((resolve, reject) => {
-    const frame = document.createElement('iframe');
-    frame.setAttribute('sandbox', 'allow-same-origin');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0';
+/* Injected into the page, so it must stay self-contained. Once the page's own scripts have
+   styled it (Tailwind CDN and the like), send the finished markup back without any scripts. */
+export function snapshot(token, wait) {
+  var send = function () {
+    setTimeout(function () {
+      // Rules added through the CSSOM are not part of the markup; write them out.
+      Array.prototype.forEach.call(document.querySelectorAll('style'), function (el) {
+        if (el.textContent.trim() || !el.sheet) return;
+        try { el.textContent = Array.prototype.map.call(el.sheet.cssRules, function (r) { return r.cssText; }).join('\n'); } catch (e) { /* unreadable */ }
+      });
+      var copy = document.documentElement.cloneNode(true);
+      Array.prototype.forEach.call(copy.querySelectorAll('script'), function (el) { el.parentNode.removeChild(el); });
+      parent.postMessage({ fbSnapshot: token, html: '<!DOCTYPE html>' + copy.outerHTML }, '*');
+    }, wait);
+  };
+  if (document.readyState === 'complete') send(); else window.addEventListener('load', send);
+}
+
+function offscreen(sandbox, html) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', sandbox);
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0';
+  frame.srcdoc = html;
+  return frame;
+}
+
+/** Run the page's scripts in an isolated frame (no access to this app) and return the styled result. */
+function runScripts(html) {
+  if (!/<script\b(?![^>]*application\/(ld\+)?json)/i.test(html)) return Promise.resolve(html);
+  return new Promise((resolve) => {
+    const token = uid('snap');
+    const tag = `<script>(${snapshot.toString()})(${JSON.stringify(token)}, 1500)</` + 'script>';
+    const at = html.lastIndexOf('</body>');
+    const frame = offscreen('allow-scripts', at < 0 ? html + tag : html.slice(0, at) + tag + html.slice(at));
+    const finish = (result) => { clearTimeout(timer); window.removeEventListener('message', receive); frame.remove(); resolve(result); };
+    const receive = (e) => { if (e.source === frame.contentWindow && e.data?.fbSnapshot === token) finish(String(e.data.html)); };
+    const timer = setTimeout(() => finish(html), 15000);
+    window.addEventListener('message', receive);
+    document.body.appendChild(frame);
+  });
+}
+
+/** Render the finished HTML with scripts disabled so its styles can be read, then import it. */
+export async function readHtml(html) {
+  const styled = await runScripts(html);
+  const result = await new Promise((resolve, reject) => {
+    const frame = offscreen('allow-same-origin', styled);
     const timer = setTimeout(() => { frame.remove(); reject(new Error('The HTML took too long to load.')); }, 15000);
     frame.onload = () => {
       clearTimeout(timer);
       try { resolve(importHtml(frame.contentDocument, frame.contentWindow)); } catch (e) { reject(e); } finally { frame.remove(); }
     };
-    frame.srcdoc = html;
     document.body.appendChild(frame);
   });
+  // The scripts were removed from the snapshot, so say so here.
+  if (styled !== html) result.warnings.unshift('Your JavaScript is not carried over. The builder adds its own validation and submit handling.');
+  return result;
 }

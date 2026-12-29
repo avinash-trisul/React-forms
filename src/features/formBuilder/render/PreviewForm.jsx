@@ -125,7 +125,7 @@ export default function PreviewForm({ form, onSubmitted }) {
   return (
     <main className="fb-page">
       <div className="fb-form">
-        <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{name}</h1>{settings.description && <p>{settings.description}</p>}</div>
+        <div className="fb-header">{settings.badge && <div><span className="fb-badge">{settings.badge}</span></div>}<h1>{form.settings.heading || form.name}</h1>{settings.description && <p>{settings.description}</p>}</div>
         <div className="fb-body">
           {done ? (
             <div className="fb-message" role="status">

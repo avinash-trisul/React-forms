@@ -23,6 +23,8 @@ const mount = () => {
 };
 const click = (name, role = 'button') => fireEvent.click(screen.getByRole(role, { name }));
 
+const menu = (item) => { click('Settings and more'); click(item, 'menuitem'); };
+
 describe('builder UI', () => {
   it('creates a form, edits fields, saves and reopens it', async () => {
     const store = mount();
@@ -31,28 +33,30 @@ describe('builder UI', () => {
     const palette = within(screen.getByRole('navigation', { name: 'Form elements' }));
     fireEvent.click(palette.getByText('Email'));
     fireEvent.click(palette.getByText('Dropdown'));
-    fireEvent.click(palette.getByText('Two-Column Layout'));
+    click('Grids', 'tab');
+    fireEvent.click(screen.getByText('Two-Column Layout'));
     const labels = () => screen.getAllByRole('textbox', { name: 'Field label' });
     expect(labels()).toHaveLength(2);
     fireEvent.change(labels()[0], { target: { value: 'Work email' } });
     fireEvent.click(labels()[0]);
     fireEvent.change(screen.getByRole('textbox', { name: 'Placeholder' }), { target: { value: 'you@work.com' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Required' }));
-    click('Undo');
+    menu('Undo');
     expect(screen.getByRole('checkbox', { name: 'Required' }).checked).toBe(false);
-    click('Redo');
+    menu('Redo');
     fireEvent.click(screen.getAllByRole('button', { name: 'Duplicate' })[0]);
     expect(labels()).toHaveLength(3);
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[1]);
     expect(labels()).toHaveLength(2);
 
-    for (const tab of ['Design', 'Preview', 'Settings', 'Build']) click(tab, 'tab');
-    click('Design', 'tab');
+    for (const tab of ['Thank You Settings', 'Settings', 'Design']) click(tab, 'tab');
+    click('Body Settings', 'tab');
     fireEvent.click(screen.getByText('Dark'));
     expect(store.getState().formBuilder.editor.present.design.containerBg).toBe('#151b2e');
     click('Publish');
-    await screen.findByText('Published · saved');
+    await screen.findByText('Published', { selector: 'p' });
     click('Back to dashboard');
+    fireEvent.click(await screen.findByRole('button', { name: /My Forms/ }));
     const open = await screen.findByRole('button', { name: 'Actions for Untitled form' });
     expect(screen.getByText('Published')).toBeTruthy();
     fireEvent.click(open);
@@ -67,14 +71,36 @@ describe('builder UI', () => {
     expect((await screen.findAllByRole('textbox', { name: 'Field label' }))[0].value).toBe('Work email');
   });
 
-  it('shows the HTML tab with generated code', async () => {
-    mount();
-    click('Form Templates', 'tab');
-    click('Use Contact Form');
-    await screen.findByRole('navigation', { name: 'Form elements' });
-    click('HTML Code', 'tab');
+  it('opens a used template on the live preview, then fields or HTML', async () => {
+    const store = mount();
+    click('Use Contact Information Collection Form');
+    const frame = await screen.findByTitle('HTML preview');
+    expect(frame.getAttribute('srcdoc')).toContain('Get in touch');
+    expect(screen.getByRole('textbox', { name: 'Form name' }).value).toBe('Contact Information Collection Form');
+    click('Edit as form fields');
+    expect(screen.getAllByRole('textbox', { name: 'Field label' })).toHaveLength(4);
+    click('Code');
     expect(document.querySelector('.cm-content').textContent).toContain('<!DOCTYPE html>');
-    expect(screen.getByTitle('HTML preview').getAttribute('srcdoc')).toContain('Send message');
+    click('Preview');
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Form elements' })).getByText('First Name'));
+    const fields = store.getState().formBuilder.editor.present.steps[0].fields;
+    expect(fields.at(-1)).toMatchObject({ type: 'text', label: 'First Name' });
+  });
+});
+
+describe('gallery', () => {
+  it('shows template cards first and filters them by category', async () => {
+    mount();
+    expect(screen.getAllByRole('button', { name: /^Use / })).toHaveLength(BUILTIN_TEMPLATES.length);
+    click('Preview Contact Information Collection Form');
+    expect(screen.getByTitle('Template preview').getAttribute('srcdoc')).toContain('Send Message');
+    expect(screen.getByRole('button', { name: 'Use Template' })).toBeTruthy();
+    click('Close');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    click('RSVP');
+    expect(screen.getAllByRole('button', { name: /^Use / })).toHaveLength(2);
+    click('Order');
+    expect(screen.getByText('No templates in this category yet.')).toBeTruthy();
   });
 });
 

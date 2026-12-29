@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, AppBar, Box, Button, Checkbox, CircularProgress, FormControlLabel, IconButton, Snackbar, Tab, Tabs, TextField, Toolbar, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, FormControlLabel, IconButton, InputBase, Menu, MenuItem, Snackbar, Tab, Tabs, Tooltip, Typography, useTheme } from '@mui/material';
 import BackIcon from '@mui/icons-material/ArrowBack';
-import UndoIcon from '@mui/icons-material/Undo';
-import RedoIcon from '@mui/icons-material/Redo';
+import CodeIcon from '@mui/icons-material/Code';
+import SettingsIcon from '@mui/icons-material/SettingsOutlined';
+import EyeIcon from '@mui/icons-material/VisibilityOutlined';
+import LightIcon from '@mui/icons-material/LightModeOutlined';
+import DarkIcon from '@mui/icons-material/DarkModeOutlined';
+import SaveIcon from '@mui/icons-material/SaveOutlined';
+import SendIcon from '@mui/icons-material/SendOutlined';
+import CloseIcon from '@mui/icons-material/Close';
 import { openForm, saveForm, saveTemplate, editorActions as ed, loadLibrary } from '../store';
-import BuildTab from './BuildTab';
-import DesignTab from './DesignTab';
+import DesignWorkspace from './DesignWorkspace';
 import PreviewPane from './PreviewPane';
-import HtmlTab from './HtmlTab';
-import SettingsTab from './SettingsTab';
+import SettingsTab, { ThankYouTab } from './SettingsTab';
 import { ConfirmDialog, PromptDialog } from './controls';
-import ImportBanner from './ImportBanner';
+import { ORANGE } from '../ui';
+import logo from './logo';
 
 export default function EditorPage() {
   const { formId } = useParams();
@@ -20,7 +25,11 @@ export default function EditorPage() {
   const navigate = useNavigate();
   const { present: form, past, future, dirty, saving, loadError } = useSelector((s) => s.formBuilder.editor);
   const templates = useSelector((s) => s.formBuilder.library.templates);
-  const [tab, setTab] = useState('build');
+  const [tab, setTab] = useState('design');
+  const [chosenMode, setMode] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [previewing, setPreviewing] = useState(false);
+  const theme = useTheme().palette.mode;
   const [toast, setToast] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const [asTemplate, setAsTemplate] = useState(false);
@@ -64,35 +73,65 @@ export default function EditorPage() {
 
   const published = form.status === 'published';
   const source = templates.find((t) => t.id === form.templateId);
+  // Template and HTML forms open on the live preview; blank forms open on the canvas.
+  const mode = chosenMode || (form.customHtml !== null || form.templateId ? 'preview' : 'fields');
+  const fromMenu = (fn) => () => { setMenu(null); fn(); };
+  const setTheme = (value) => document.documentElement.setAttribute('data-bs-theme', value);
+  const square = { width: 52, height: 45, border: 1, borderColor: 'divider', borderRadius: '10px' };
+  const outlined = { height: 45, minWidth: 104, borderRadius: '10px', borderColor: 'divider', fontSize: 15, fontWeight: 500 };
+  const themeButton = (value, label, Icon) => (
+    <IconButton aria-label={label} aria-pressed={theme === value} onClick={() => setTheme(value)}
+      sx={{ width: 40, height: 35, borderRadius: '8px', color: theme === value ? '#fff' : 'text.secondary', bgcolor: theme === value ? ORANGE : 'transparent', '&:hover': { bgcolor: theme === value ? ORANGE : 'action.hover' } }}><Icon fontSize="small" /></IconButton>
+  );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <AppBar position="static" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Toolbar variant="dense" sx={{ gap: 1, flexWrap: 'wrap', py: 0.5 }}>
-          <IconButton aria-label="Back to dashboard" onClick={() => (dirty ? setLeaving(true) : navigate('..'))}><BackIcon /></IconButton>
-          <TextField variant="standard" value={form.name} onChange={(e) => dispatch(ed.setName(e.target.value))} inputProps={{ 'aria-label': 'Form name' }} sx={{ width: 200 }} />
-          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 100 }}>{dirty ? 'Unsaved changes' : `${published ? 'Published' : 'Draft'} · saved`}</Typography>
-          <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ flex: 1 }} variant="scrollable">
-            {[['build', 'Build'], ['design', 'Design'], ['preview', 'Preview'], ['html', 'HTML Code'], ['settings', 'Settings']].map(([v, l]) => <Tab key={v} value={v} label={l} />)}
-          </Tabs>
-          <Tooltip title="Undo"><span><IconButton aria-label="Undo" disabled={!past.length} onClick={() => dispatch(ed.undo())}><UndoIcon /></IconButton></span></Tooltip>
-          <Tooltip title="Redo"><span><IconButton aria-label="Redo" disabled={!future.length} onClick={() => dispatch(ed.redo())}><RedoIcon /></IconButton></span></Tooltip>
-          <Button size="small" onClick={() => { setOverwrite(false); setAsTemplate(true); }}>Save as template</Button>
-          <Button size="small" variant="outlined" disabled={saving} onClick={() => save()} startIcon={saving ? <CircularProgress size={14} /> : null}>Save</Button>
-          <Button size="small" variant="contained" disabled={saving} onClick={() => save({ status: published ? 'draft' : 'published' }, published ? 'Unpublished' : 'Published')}>{published ? 'Unpublish' : 'Publish'}</Button>
-          {published && !dirty && <Button size="small" onClick={() => navigate(`../${form.id}/view`)}>Open live form</Button>}
-        </Toolbar>
-      </AppBar>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'background.paper' }}>
+      <Box component="header" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, px: { xs: 1.5, md: 3.75 }, minHeight: 70, py: 0.5, boxSizing: 'border-box', borderBottom: 1, borderColor: 'divider' }}>
+        <IconButton aria-label="Back to dashboard" onClick={() => (dirty ? setLeaving(true) : navigate('..'))} sx={{ ...square, width: 45 }}><BackIcon fontSize="small" /></IconButton>
+        {/* The logo has dark lettering, so it sits on a light chip in dark mode. */}
+        <Box component="img" src={logo} alt="goFox" sx={{ height: 36, borderRadius: 1, bgcolor: '#fff', display: { xs: 'none', sm: 'block' } }} />
+        <Box sx={{ width: '1px', height: 26, mx: 1, bgcolor: 'divider', display: { xs: 'none', sm: 'block' } }} />
+        <InputBase value={form.name} onChange={(e) => dispatch(ed.setName(e.target.value))} inputProps={{ 'aria-label': 'Form name' }} sx={{ flex: '1 1 160px', fontSize: 15, fontWeight: 600 }} />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mr: 0.5 }}>
+          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dirty ? '#ef4444' : '#22c55e' }} />
+          <Typography fontSize={15} color="text.secondary">{dirty ? 'Unsaved' : published ? 'Published' : 'Saved'}</Typography>
+        </Box>
+        <Button variant="outlined" color="inherit" startIcon={<CodeIcon />} onClick={() => { setTab('design'); setMode('html'); }} sx={outlined}>Code</Button>
+        <Tooltip title="Settings and more"><IconButton aria-label="Settings and more" onClick={(e) => setMenu(e.currentTarget)} sx={square}><SettingsIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="Preview"><IconButton aria-label="Preview form" onClick={() => setPreviewing(true)} sx={square}><EyeIcon fontSize="small" /></IconButton></Tooltip>
+        <Box sx={{ display: 'flex', gap: 0.5, p: '4px', border: 1, borderColor: 'divider', borderRadius: '10px', bgcolor: 'action.hover' }}>
+          {themeButton('light', 'Light theme', LightIcon)}
+          {themeButton('dark', 'Dark theme', DarkIcon)}
+        </Box>
+        <Button variant="outlined" color="inherit" disabled={saving} onClick={() => save()} startIcon={saving ? <CircularProgress size={16} /> : <SaveIcon />} sx={outlined}>Save</Button>
+        <Button variant="contained" disabled={saving} startIcon={<SendIcon sx={{ transform: 'rotate(-35deg)' }} />} onClick={() => save({ status: 'published' }, 'Published')}
+          sx={{ height: 45, minWidth: 136, borderRadius: '10px', fontSize: 15, fontWeight: 700, bgcolor: ORANGE, color: '#fff', '&:hover': { bgcolor: '#e25500' } }}>Publish</Button>
+      </Box>
 
-      {form.customHtml !== null && tab !== 'settings' && <ImportBanner onImported={() => setTab('build')} />}
+      <Tabs value={tab} onChange={(e, v) => setTab(v)} variant="scrollable" sx={{ flex: 'none', px: { md: 2.5 }, borderBottom: 1, borderColor: 'divider', minHeight: 50, '& .MuiTab-root': { minHeight: 50, textTransform: 'none', fontSize: 17, px: 3 } }}>
+        <Tab value="design" label="Design" />
+        <Tab value="settings" label="Settings" />
+        <Tab value="thanks" label="Thank You Settings" />
+      </Tabs>
 
       <Box sx={{ flex: 1, minHeight: 0 }}>
-        {tab === 'build' && <BuildTab />}
-        {tab === 'design' && <DesignTab />}
-        {tab === 'preview' && <PreviewPane />}
-        {tab === 'html' && <HtmlTab onVisual={() => setTab('build')} />}
+        {tab === 'design' && <DesignWorkspace mode={mode} onMode={setMode} />}
         {tab === 'settings' && <SettingsTab />}
+        {tab === 'thanks' && <ThankYouTab />}
       </Box>
+
+      <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
+        <MenuItem onClick={fromMenu(() => setTab('settings'))}>Form settings</MenuItem>
+        <MenuItem disabled={!past.length} onClick={fromMenu(() => dispatch(ed.undo()))}>Undo</MenuItem>
+        <MenuItem disabled={!future.length} onClick={fromMenu(() => dispatch(ed.redo()))}>Redo</MenuItem>
+        <MenuItem onClick={fromMenu(() => { setOverwrite(false); setAsTemplate(true); })}>Save as template</MenuItem>
+        {published && <MenuItem onClick={fromMenu(() => save({ status: 'draft' }, 'Unpublished'))}>Unpublish</MenuItem>}
+        {published && !dirty && <MenuItem onClick={fromMenu(() => navigate(`../${form.id}/view`))}>Open live form</MenuItem>}
+      </Menu>
+      <Dialog open={previewing} onClose={() => setPreviewing(false)} fullScreen aria-label="Form preview">
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 0.5 }}><IconButton aria-label="Close preview" onClick={() => setPreviewing(false)}><CloseIcon /></IconButton></Box>
+        <Box sx={{ flex: 1, minHeight: 0 }}><PreviewPane /></Box>
+      </Dialog>
 
       <ConfirmDialog open={leaving} title="Leave without saving?" text="Your unsaved changes will be lost." confirmText="Discard changes" onClose={() => setLeaving(false)} onConfirm={() => navigate('..')} />
       <PromptDialog open={asTemplate} title="Save as template" label="Template name" initial={form.name} onClose={() => setAsTemplate(false)}

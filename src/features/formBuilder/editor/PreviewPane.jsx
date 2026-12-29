@@ -29,7 +29,7 @@ export default function PreviewPane() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%', bgcolor: 'grey.200' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%', bgcolor: 'background.default' }}>
       <Stack direction="row" spacing={2} justifyContent="center" alignItems="center" sx={{ p: 1, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
         <ToggleButtonGroup size="small" exclusive value={device} onChange={(e, v) => v && dispatch(uiActions.setDevice(v))}>
           <ToggleButton value="desktop" aria-label="Desktop preview"><DesktopIcon fontSize="small" /></ToggleButton>

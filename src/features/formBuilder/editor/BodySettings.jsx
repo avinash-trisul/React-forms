@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Box, Button, Chip, Stack } from '@mui/material';
+import { Alert, Box, Button, Chip, Stack } from '@mui/material';
 import { editorActions as ed, saveTheme, deleteTheme } from '../store';
 import { THEMES } from '../model/themes';
-import PreviewPane from './PreviewPane';
 import { Group, Text, Num, Select, Color, ImagePicker, PromptDialog } from './controls';
 
 const FONTS = ['Inter, system-ui, sans-serif', 'Helvetica, Arial, sans-serif', 'Arial, sans-serif', 'Georgia, serif', '"Times New Roman", serif', '"Trebuchet MS", sans-serif', 'Verdana, sans-serif', '"Courier New", monospace'];
 
-export default function DesignTab() {
+export default function BodySettings() {
   const dispatch = useDispatch();
   const form = useSelector((s) => s.formBuilder.editor.present);
   const themes = useSelector((s) => s.formBuilder.library.themes);
@@ -20,8 +19,8 @@ export default function DesignTab() {
   const select = (label, key, options) => <Select label={label} value={d[key]} onChange={(v) => set({ [key]: v })} options={options} />;
 
   return (
-    <Box sx={{ display: 'grid', height: '100%', gridTemplateColumns: { xs: '1fr', md: '340px 1fr' } }}>
-      <Box sx={{ overflowY: 'auto', p: 2, bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' }}>
+    <Box sx={{ p: 2 }}>
+      {form.customHtml !== null && <Alert severity="info" sx={{ mb: 2 }}>These apply to form fields. Your hand-edited HTML keeps its own styles.</Alert>}
         <Group title="Themes">
           <Stack direction="row" flexWrap="wrap" gap={1}>
             {Object.entries(THEMES).map(([key, t]) => <Chip key={key} label={t.name} variant="outlined" onClick={() => dispatch(ed.applyThemeDesign(t.design))} />)}
@@ -62,8 +61,6 @@ export default function DesignTab() {
           <Text label="CSS" multiline minRows={6} value={d.customCss} onChange={(customCss) => set({ customCss })}
             placeholder={'.fb-button { text-transform: uppercase; }'} slotProps={{ inputLabel: { shrink: true }, htmlInput: { style: { fontFamily: 'monospace', fontSize: 12 }, spellCheck: false } }} />
         </Group>
-      </Box>
-      <PreviewPane />
       <PromptDialog open={naming} title="Save theme" label="Theme name" onClose={() => setNaming(false)}
         onConfirm={(name) => { const { customCss, ...design } = d; dispatch(saveTheme({ name, design: { ...design, customCss } })); setNaming(false); }} />
     </Box>
